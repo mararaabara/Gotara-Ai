@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Feed Data</title>
+</head>
+<body>
+    <h1>Upload or Paste Data</h1>
+
+    <!-- File upload -->
+    <form action="{{ url_for('feed_data') }}" method="post" enctype="multipart/form-data">
+        <label>Upload file (PDF, Image, or Web Source):</label>
+        <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.txt" required>
+        <button type="submit">Upload</button>
+    </form>
+
+    <hr>
+
+    <!-- Direct text input -->
+    <form action="{{ url_for('feed_data') }}" method="post">
+        <label>Or paste plain text directly:</label><br>
+        <textarea name="plain_text" rows="10" cols="70" placeholder="Paste Amharic or Afan Oromo text here..."></textarea><br>
+        <button type="submit">Submit Text</button>
+    </form>
+
+    {% if message %}
+        <p>{{ message }}</p>
+    {% endif %}
+</body>
+</html>

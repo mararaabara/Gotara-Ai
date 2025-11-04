@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Review Progress{% endblock %}
+
+{% block content %}
+<h2>Pipeline Stats</h2>
+<p>Files processed: {{ stats.files }}</p>
+<p>Records: {{ stats.records }}</p>
+<p>Languages:</p>
+<ul>
+  {% for lang, count in stats.languages.items() %}
+  <li>{{ lang }}: {{ count }}</li>
+  {% endfor %}
+</ul>
+
+<h3>Recent Files</h3>
+<table border="1">
+  <tr>
+    <th>ID</th>
+    <th>Filename</th>
+    <th>Language</th>
+    <th>Status</th>
+    <th>Records</th>
+    <th>Source</th>
+    <th>Created At</th>
+  </tr>
+  {% for file in recent %}
+  <tr>
+    <td>{{ file[0] }}</td>
+    <td>{{ file[1] }}</td>
+    <td>{{ file[2] }}</td>
+    <td>{{ file[3] }}</td>
+    <td>{{ file[4] }}</td>
+    <td>{{ file[5] }}</td>
+    <td>{{ file[6] }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

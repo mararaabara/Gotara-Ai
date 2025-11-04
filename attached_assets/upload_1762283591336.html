@@ -1,0 +1,32 @@
+<!-- templates/upload.html -->
+{% extends "layout.html" %}
+{% block content %}
+<div class="card">
+  <div class="card-header">Admin data feeding interface</div>
+  <div class="card-body">
+    <form method="POST" enctype="multipart/form-data">
+      <div class="mb-3">
+        <label class="form-label">Language</label>
+        <select name="language" class="form-select" required>
+          <option value="">Select...</option>
+          <option value="amharic">Amharic</option>
+          <option value="oromo">Afaan Oromo</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Source name</label>
+        <input type="text" name="source_name" class="form-control" placeholder="e.g., news_site, corpus_v1" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Upload file (.txt, .csv, .json)</label>
+        <input type="file" name="file" class="form-control" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Or paste content</label>
+        <textarea name="pasted_text" class="form-control" rows="6" placeholder="Paste raw text here..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">Submit</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

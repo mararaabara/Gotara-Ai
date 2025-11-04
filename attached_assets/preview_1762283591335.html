@@ -1,0 +1,33 @@
+<!-- templates/preview.html -->
+{% extends "layout.html" %}
+{% block content %}
+<div class="card">
+  <div class="card-header">Preview cleaned data ({{ language|capitalize }})</div>
+  <div class="card-body">
+    {% if samples %}
+      <table class="table table-striped table-sm">
+        <thead>
+          <tr>
+            <th>Text</th>
+            <th>Source</th>
+            <th>Timestamp</th>
+            <th>Origin file</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in samples %}
+            <tr>
+              <td style="max-width: 400px;">{{ rec.text }}</td>
+              <td>{{ rec.source_name }}</td>
+              <td>{{ rec.timestamp }}</td>
+              <td class="text-muted">{{ rec.origin_file }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="text-muted">No samples found. Try uploading and cleaning first.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

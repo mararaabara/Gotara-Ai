@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>GotaraAI</title>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="{{ url_for('home') }}" class="logo">GotaraAI</a>
+        {% if session.get('user') %}
+        <div class="nav-links">
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('feed_data') }}">Feed Data</a>
+            <a href="{{ url_for('export') }}">Export</a>
+            <a href="{{ url_for('review_progress') }}">Review Progress</a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+        {% else %}
+        <div class="nav-links">
+            <a href="{{ url_for('login') }}">Login</a>
+        </div>
+        {% endif %}
+    </nav>
+    <main class="content">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

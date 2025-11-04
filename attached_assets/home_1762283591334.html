@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Home - GotaraAI{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Welcome to GotaraAI</h1>
+  <p>Clean, scale, and store your Amharic/Oromo data effortlessly.</p>
+  <a class="btn" href="{{ url_for('feed_data') }}">Get Started</a>
+</section>
+{% endblock %}
