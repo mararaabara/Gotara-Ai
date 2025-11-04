@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Feed Data - GotaraAI{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <h2 class="mb-4">Upload or Paste Data</h2>
+        <p class="text-muted mb-4">
+            Upload files (PDF, images, or text) or paste text directly. 
+            Only Amharic and Afaan Oromo content will be processed and stored.
+        </p>
+
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">📁 File Upload</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" enctype="multipart/form-data">
+                            <div class="mb-3">
+                                <label for="file" class="form-label">Choose File</label>
+                                <input type="file" class="form-control" id="file" name="file" 
+                                       accept=".pdf,.jpg,.jpeg,.png,.txt">
+                                <div class="form-text">Supported: PDF, JPG, PNG, TXT</div>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Upload & Process</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">✍️ Direct Text Input</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST">
+                            <div class="mb-3">
+                                <label for="plain_text" class="form-label">Paste Text</label>
+                                <textarea class="form-control" id="plain_text" name="plain_text" 
+                                          rows="6" placeholder="Paste Amharic or Afaan Oromo text here..."></textarea>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-success">Submit Text</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-4 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">ℹ️ How It Works</h5>
+                <ol class="mb-0">
+                    <li>Upload a file or paste text in the forms above</li>
+                    <li>Our system extracts text from PDFs and images using OCR</li>
+                    <li>Language is automatically detected</li>
+                    <li>Only <strong>Amharic (am)</strong> and <strong>Afaan Oromo (om)</strong> content is cleaned and stored</li>
+                    <li>All other languages are ignored with a warning message</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

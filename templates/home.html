@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Home - GotaraAI{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <h1 class="display-4 fw-bold text-primary mb-4">Welcome to GotaraAI</h1>
+            <p class="lead mb-4">
+                Intelligent Language Data Cleaner for Amharic (አማርኛ) and Afaan Oromo
+            </p>
+            <p class="mb-4">
+                GotaraAI automatically processes multiple input formats (PDF, images, plain text), 
+                detects language using advanced algorithms, and cleans and stores only 
+                <strong>Amharic</strong> and <strong>Afaan Oromo</strong> content.
+            </p>
+            
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                {% if session.get('user') %}
+                    <a href="{{ url_for('feed_data') }}" class="btn btn-primary btn-lg px-4">
+                        Get Started
+                    </a>
+                    <a href="{{ url_for('review_progress') }}" class="btn btn-outline-secondary btn-lg px-4">
+                        View Progress
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg px-4">
+                        Admin Login
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <h3 class="card-title">📄 Multi-Format Support</h3>
+                <p class="card-text">Upload PDF files, images (PNG/JPG), or paste text directly. Our OCR engine extracts text automatically.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <h3 class="card-title">🔍 Smart Language Detection</h3>
+                <p class="card-text">Automatically detects Amharic and Afaan Oromo using advanced language identification algorithms.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body text-center">
+                <h3 class="card-title">✨ Clean & Normalize</h3>
+                <p class="card-text">Removes extra whitespace, normalizes text, and prepares data for machine learning applications.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
