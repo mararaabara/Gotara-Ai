@@ -1,75 +1,49 @@
 {% extends "base.html" %}
 
-{% block title %}Review Progress - GotaraAI{% endblock %}
-
 {% block content %}
-<div class="row">
-    <div class="col-lg-10 mx-auto">
-        <h2 class="mb-4">Processing Statistics</h2>
-        
-        <div class="row">
-            <div class="col-md-4 mb-4">
-                <div class="card shadow-sm text-center">
-                    <div class="card-body">
-                        <h3 class="text-primary display-4">{{ stats.total_processed }}</h3>
-                        <p class="text-muted mb-0">Total Processed</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4 mb-4">
-                <div class="card shadow-sm text-center">
-                    <div class="card-body">
-                        <h3 class="text-success display-4">{{ stats.cleaned }}</h3>
-                        <p class="text-muted mb-0">Cleaned & Stored</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4 mb-4">
-                <div class="card shadow-sm text-center">
-                    <div class="card-body">
-                        <h3 class="text-warning display-4">{{ stats.ignored }}</h3>
-                        <p class="text-muted mb-0">Ignored</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="container mt-4">
+  <h2 class="mb-3">Review Progress</h2>
 
-        <div class="card shadow-sm mt-4">
-            <div class="card-body">
-                <h5 class="card-title">📊 Summary</h5>
-                <div class="row">
-                    <div class="col-md-6">
-                        <p><strong>Acceptance Rate:</strong> 
-                            {% if stats.total_processed > 0 %}
-                                {{ "%.1f"|format((stats.cleaned / stats.total_processed) * 100) }}%
-                            {% else %}
-                                0.0%
-                            {% endif %}
-                        </p>
-                        <p><strong>Languages Accepted:</strong> Amharic (አማርኛ), Afaan Oromo</p>
-                    </div>
-                    <div class="col-md-6">
-                        <p><strong>Storage Location:</strong> <code>storage/cleaned_texts.txt</code></p>
-                        <p><strong>Status:</strong> 
-                            <span class="badge bg-success">Active</span>
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="alert alert-info mt-4">
-            <h6 class="alert-heading">💡 Next Steps</h6>
-            <p class="mb-0">
-                The cleaned data is stored in <code>storage/cleaned_texts.txt</code>. 
-                You can download this file to use the data for machine learning, NLP research, or other applications.
-                Future versions will include database integration for advanced querying and export options.
-            </p>
-        </div>
-
-        <div class="d-grid gap-2 mt-4">
-            <a href="{{ url_for('feed_data') }}" class="btn btn-primary">Process More Data</a>
-        </div>
+  <div class="row">
+    <div class="col-md-4">
+      <div class="card text-center p-3 shadow-sm">
+        <h5>Total Processed</h5>
+        <h3 id="total_processed">{{ stats['total_processed'] }}</h3>
+      </div>
     </div>
+    <div class="col-md-4">
+      <div class="card text-center p-3 shadow-sm">
+        <h5>Cleaned</h5>
+        <h3 id="cleaned">{{ stats['cleaned'] }}</h3>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card text-center p-3 shadow-sm">
+        <h5>Ignored</h5>
+        <h3 id="ignored">{{ stats['ignored'] }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <p class="text-muted mt-3">This page updates automatically every 5 seconds.</p>
 </div>
+
+<script>
+async function updateStats() {
+  try {
+    const response = await fetch('/get_stats');
+    const data = await response.json();
+
+    document.getElementById('total_processed').textContent = data.total_processed;
+    document.getElementById('cleaned').textContent = data.cleaned;
+    document.getElementById('ignored').textContent = data.ignored;
+  } catch (err) {
+    console.error('Error fetching stats:', err);
+  }
+}
+
+// Update immediately and every 5s
+updateStats();
+setInterval(updateStats, 5000);
+</script>
 {% endblock %}
