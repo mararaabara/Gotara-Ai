@@ -1,147 +1,54 @@
-import os
-import logging
-from flask import Flask, render_template, request, redirect, url_for, session, flash, send_file, jsonify
-from werkzeug.security import check_password_hash, generate_password_hash
+from flask import Flask, render_template, request, redirect, url_for, session, send_file, flash, jsonify
 from werkzeug.utils import secure_filename
-from dotenv import load_dotenv
+from pdf2image import convert_from_path
 import pytesseract
 from PIL import Image
-import fitz  # PyMuPDF
-from langdetect import detect, LangDetectException
-import re
-from functools import wraps
-import requests
-from bs4 import BeautifulSoup
-import tempfile
-from urllib.parse import urlparse
-import csv
-import json
-from io import BytesIO, StringIO
-from flask import send_file
-import io
-import csv
-import json
-# --- Logging ---
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+import os, io, csv, json
 
-# --- Flask setup ---
-load_dotenv()
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "supersecretkey")
+app.secret_key = "your_secret_key_here"
 
-# --- Stats ---
-stats_data = {'total_processed': 0, 'cleaned': 0, 'ignored': 0}
-
-# --- Admin ---
-ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@gotara.ai")
-ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH", generate_password_hash("admin123"))
-ADMIN_ROLE = os.getenv("ADMIN_ROLE", "Super Admin")
-
-# --- Upload folder ---
-UPLOAD_FOLDER = os.path.join(os.getcwd(), "static", "uploads")
+# --- Upload folder setup ---
+UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-os.makedirs("storage", exist_ok=True)
-ALLOWED_EXTENSIONS = {"pdf", "png", "jpg", "jpeg", "txt"}
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
-# --- Tesseract ---
-pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-
-# --- Helpers ---
+# --- Authentication decorator ---
 def login_required(f):
+    from functools import wraps
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        if 'user' not in session:
-            flash('Please log in to access this page.', 'warning')
-            return redirect(url_for('login'))
+        if "user" not in session:
+            flash("Please login first!", "warning")
+            return redirect(url_for("login"))
         return f(*args, **kwargs)
     return decorated_function
 
+# --- Storage containers ---
+cleaned_data_am = []
+cleaned_data_om = []
+
+# --- Utility functions ---
 def clean_text(text):
-    return re.sub(r'\s+', ' ', text).strip()
+    text = text.replace("\n", " ").replace("\r", " ")
+    text = " ".join(text.split())
+    return text.strip()
 
-def allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+def detect_language(text):
+    if any("\u1200" <= ch <= "\u137F" for ch in text):
+        return "Amharic"
+    elif any("a" <= ch.lower() <= "z" for ch in text):
+        return "Oromo"
+    else:
+        return "Unknown"
 
-def extract_text_from_image(image_path):
-    try:
-        text = pytesseract.image_to_string(Image.open(image_path))
-        return clean_text(text)
-    except Exception as e:
-        logger.error(f"OCR Error: {e}")
-        return ""
-
-def extract_text_from_pdf(file_path):
-    try:
-        text = ""
-        doc = fitz.open(file_path)
-        for page in doc:
-            text += page.get_text()
-        doc.close()
-        return clean_text(text)
-    except Exception as e:
-        logger.error(f"PDF extraction error: {e}")
-        return ""
-
-def process_uploaded_file(file_path):
-    ext = file_path.rsplit('.', 1)[1].lower()
-    if ext in {"png", "jpg", "jpeg"}:
-        return extract_text_from_image(file_path)
-    elif ext == "pdf":
-        return extract_text_from_pdf(file_path)
-    elif ext == "txt":
-        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-            return clean_text(f.read())
-    return ""
-
-def store_data(text, source="manual"):
-    path = "storage/cleaned_texts.txt"
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(f"[{source}] {text}\n\n")
-
-# --- URL fetch helper ---
-REQUEST_TIMEOUT = 15
-REQUEST_HEADERS = {"User-Agent": "GotaraAI/1.0 (+https://yourdomain.example)"}
-
-def fetch_url_text(url):
-    try:
-        resp = requests.get(url, headers=REQUEST_HEADERS, timeout=REQUEST_TIMEOUT, stream=True)
-    except Exception as e:
-        logger.error(f"Request error fetching {url}: {e}")
-        return None, "fetch_error"
-
-    content_type = resp.headers.get("Content-Type", "").lower()
-    if "application/pdf" in content_type or url.lower().endswith(".pdf"):
-        try:
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmpf:
-                for chunk in resp.iter_content(chunk_size=8192):
-                    if chunk:
-                        tmpf.write(chunk)
-                tmp_path = tmpf.name
-            text = process_uploaded_file(tmp_path)
-            os.remove(tmp_path)
-            if text:
-                return text, f"pdf:{urlparse(url).netloc}"
-            return None, "pdf_processing_failed"
-        except Exception as e:
-            logger.error(f"Error downloading PDF {url}: {e}")
-            return None, "pdf_download_failed"
-
-    try:
-        soup = BeautifulSoup(resp.text, "html.parser")
-        for tag in soup(["script", "style", "noscript", "header", "footer", "nav", "form", "svg"]):
-            tag.decompose()
-        main = soup.find(["main", "article"])
-        container = main if main else soup
-        texts = container.stripped_strings
-        full_text = clean_text(" ".join(texts))
-        if not full_text or len(full_text) < 10:
-            return None, "empty_or_short"
-        return full_text, f"html:{urlparse(url).netloc}"
-    except Exception as e:
-        logger.error(f"Error parsing HTML from {url}: {e}")
-        return None, "parse_error"
+def store_data(text, lang):
+    if lang == "Amharic":
+        cleaned_data_am.append(text)
+    elif lang == "Oromo":
+        cleaned_data_om.append(text)
+    else:
+        cleaned_data_am.append(text)  # fallback
 
 # --- Routes ---
 @app.route("/")
@@ -150,125 +57,123 @@ def home():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    error = None
     if request.method == "POST":
         email = request.form.get("email", "").strip()
-        pwd = request.form.get("password", "")
-        if email == ADMIN_EMAIL and check_password_hash(ADMIN_PASSWORD_HASH, pwd):
-            session["user"] = {"email": email, "role": ADMIN_ROLE}
+        password = request.form.get("password", "").strip()
+
+        if email == "admin@gotara.ai" and password == "mnbvcxz":
+            session["user"] = {"email": email}
             flash("Login successful!", "success")
             return redirect(url_for("feed_data"))
         else:
-            error = "Invalid email or password."
-    return render_template("login.html", error=error)
+            flash("Invalid credentials!", "danger")
+
+    return render_template("login.html")
 
 @app.route("/logout")
+@login_required
 def logout():
-    session.clear()
-    flash("Logged out.", "info")
-    return redirect(url_for("home"))
+    session.pop("user", None)
+    flash("Logged out successfully!", "success")
+    return redirect(url_for("login"))
 
-@app.route('/feed_data', methods=['GET', 'POST'])
+@app.route("/feed_data", methods=["GET", "POST"])
 @login_required
 def feed_data():
-    global stats_data
-    extracted_text = ""  # ✅ ensures the variable exists
+    global cleaned_data_am, cleaned_data_om
+    extracted_text = ""
 
-    if request.method == 'POST':
-        # Handle pasted text
-        if 'plain_text' in request.form and request.form['plain_text'].strip():
-            text = request.form['plain_text'].strip()
-            extracted_text = clean_text(text)
-            stats_data["total_processed"] += 1
-            stats_data["cleaned"] += 1
-            flash("✅ Text successfully processed!", "success")
+    if request.method == "POST":
+        uploaded_file = request.files.get("file")
+        input_text = request.form.get("text_input", "")
 
-        # Handle file upload
-        elif 'file' in request.files and request.files['file'].filename != '':
-            file = request.files['file']
-            filename = secure_filename(file.filename)
-            file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-            file.save(file_path)
+        if input_text:
+            extracted_text = input_text
+        elif uploaded_file:
+            filename = secure_filename(uploaded_file.filename)
+            file_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+            uploaded_file.save(file_path)
 
-            # Extract from PDF or TXT or image
-            if filename.lower().endswith('.pdf'):
-                extracted_text = extract_text_from_pdf(file_path)
-            elif filename.lower().endswith('.txt'):
-                with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+            if filename.lower().endswith(".pdf"):
+                images = convert_from_path(file_path)
+                for img in images:
+                    extracted_text += pytesseract.image_to_string(img, lang="amh+eng")
+            elif filename.lower().endswith((".png", ".jpg", ".jpeg")):
+                image = Image.open(file_path)
+                extracted_text = pytesseract.image_to_string(image, lang="amh+eng")
+            elif filename.lower().endswith(".txt"):
+                with open(file_path, "r", encoding="utf-8") as f:
                     extracted_text = f.read()
             else:
-                extracted_text = extract_text_from_image(file_path)
+                flash("Unsupported file format", "danger")
 
-            extracted_text = clean_text(extracted_text)
-            stats_data["total_processed"] += 1
-            stats_data["cleaned"] += 1
-            flash("✅ File processed successfully!", "success")
-
-        # Handle URL submission
-        elif 'site_url' in request.form and request.form['site_url'].strip():
-            url = request.form['site_url'].strip()
-            extracted_text = extract_text_from_website(url) # type: ignore
-            extracted_text = clean_text(extracted_text)
-            stats_data["total_processed"] += 1
-            stats_data["cleaned"] += 1
-            flash("✅ Website text processed successfully!", "success")
-
+        if extracted_text.strip():
+            cleaned = clean_text(extracted_text)
+            lang = detect_language(cleaned)
+            store_data(cleaned, lang)
+            flash(f"✅ Data extracted and cleaned for {lang}.", "success")
         else:
-            flash("⚠️ No valid input provided.", "warning")
+            flash("⚠️ No valid text extracted.", "warning")
 
-    # ✅ Always defined now
-    return render_template("feed_data.html", last_extracted=extracted_text)
+    return render_template("feed_data.html",
+                           cleaned_data_am=cleaned_data_am,
+                           cleaned_data_om=cleaned_data_om)
 
-
-@app.route('/review_progress')
-@login_required
-def review_progress():
-    return render_template('review_progress.html', stats=stats_data)
-
-@app.route('/get_stats')
-@login_required
-def get_stats():
-    return jsonify(stats_data)
-
-# --- Export cleaned data ---
-
-@app.route('/export_data', methods=['POST'])
+@app.route("/export_data", methods=["POST"])
 @login_required
 def export_data():
-    export_format = request.form.get('export_format', 'txt').lower()
-    storage_file = "storage/cleaned_texts.txt"
+    export_format = request.form.get("export_format")
+    lang = request.form.get("language")
+    data = []
 
-    if not os.path.exists(storage_file):
-        flash("⚠️ No cleaned data available to export.", "warning")
-        return redirect(url_for('feed_data'))
+    if lang == "Amharic":
+        data = cleaned_data_am
+    elif lang == "Oromo":
+        data = cleaned_data_om
+    else:
+        data = cleaned_data_am + cleaned_data_om
 
-    # Read the cleaned data
-    with open(storage_file, "r", encoding="utf-8") as f:
-        lines = [line.strip() for line in f if line.strip()]
-
-    # Convert and prepare file for download
     output = io.BytesIO()
-    filename = f"cleaned_data.{export_format}"
 
     if export_format == "txt":
-        output.write("\n".join(lines).encode('utf-8'))
-
+        output.write("\n\n".join(data).encode("utf-8"))
+        output.seek(0)
+        return send_file(output, as_attachment=True, download_name="cleaned_data.txt", mimetype="text/plain")
     elif export_format == "csv":
-        writer = csv.writer(io.TextIOWrapper(output, 'utf-8', newline=''))
-        writer.writerow(["Cleaned Text"])
-        for line in lines:
-            writer.writerow([line])
-
+        writer = csv.writer(io.TextIOWrapper(output, encoding="utf-8", newline=""))
+        writer.writerow(["Language", "Cleaned_Text"])
+        for text in data:
+            writer.writerow([detect_language(text), text])
+        output.seek(0)
+        return send_file(output, as_attachment=True, download_name="cleaned_data.csv", mimetype="text/csv")
     elif export_format == "json":
-        json.dump({"cleaned_data": lines}, io.TextIOWrapper(output, 'utf-8'))
-
+        json.dump({"Amharic": cleaned_data_am, "Oromo": cleaned_data_om}, io.TextIOWrapper(output, encoding="utf-8"))
+        output.seek(0)
+        return send_file(output, as_attachment=True, download_name="cleaned_data.json", mimetype="application/json")
     else:
-        flash("⚠️ Unsupported format selected.", "danger")
-        return redirect(url_for('feed_data'))
+        flash("Invalid export format selected", "danger")
+        return redirect(url_for("feed_data"))
 
-    output.seek(0)
-    return send_file(output, as_attachment=True, download_name=filename, mimetype="text/plain")
+@app.route("/review_progress")
+@login_required
+def review_progress():
+    stats = {
+        "total_processed": len(cleaned_data_am) + len(cleaned_data_om),
+        "cleaned": len(cleaned_data_am) + len(cleaned_data_om),
+        "ignored": 0
+    }
+    return render_template("review_progress.html", stats=stats)
 
+@app.route("/get_stats")
+@login_required
+def get_stats():
+    stats = {
+        "total_processed": len(cleaned_data_am) + len(cleaned_data_om),
+        "cleaned": len(cleaned_data_am) + len(cleaned_data_om),
+        "ignored": 0
+    }
+    return jsonify(stats)
 
+# --- Run app ---
 if __name__ == "__main__":
     app.run(debug=True)

@@ -19,10 +19,10 @@
   <div class="card p-4 shadow-sm">
     <form method="POST" enctype="multipart/form-data">
       <div class="mb-3">
-        <label for="plain_text" class="form-label"><b>Enter Text:</b></label>
+        <label for="text_input" class="form-label"><b>Enter Text:</b></label>
         <textarea
-          id="plain_text"
-          name="plain_text"
+          id="text_input"
+          name="text_input"
           class="form-control"
           rows="4"
           placeholder="Paste or type Amharic, Afaan Oromo, or any text here..."
@@ -44,25 +44,28 @@
     </form>
   </div>
 
-  <!-- Divider for clarity -->
-  <hr class="my-5">
+  <hr>
+  <h4 class="mt-4">📦 Export Cleaned Data</h4>
+  <form method="POST" action="{{ url_for('export_data') }}">
+    <div class="mb-3">
+      <label for="language" class="form-label">Select language:</label>
+      <select name="language" id="language" class="form-select" required>
+        <option value="Amharic">Amharic</option>
+        <option value="Oromo">Afan Oromo</option>
+        <option value="all">All</option>
+      </select>
+    </div>
 
-  <!-- Export Cleaned Data Section -->
-  <div class="card p-4 shadow-sm">
-    <h4 class="mb-4">📦 Export Cleaned Data</h4>
-    <form method="POST" action="{{ url_for('export_data') }}">
-      <div class="mb-3">
-        <label for="export_format" class="form-label">Select export format:</label>
-        <select name="export_format" id="export_format" class="form-select" required>
-          <option value="txt">TXT</option>
-          <option value="csv">CSV</option>
-          <option value="json">JSON</option>
-        </select>
-      </div>
-      <button type="submit" class="btn btn-success w-100">Export Data</button>
-    </form>
-  </div>
+    <div class="mb-3">
+      <label for="export_format" class="form-label">Select format:</label>
+      <select name="export_format" id="export_format" class="form-select" required>
+        <option value="txt">TXT</option>
+        <option value="csv">CSV</option>
+        <option value="json">JSON</option>
+      </select>
+    </div>
 
-  <p class="text-muted mt-4 text-center">You can upload data, clean it, and export cleaned datasets in any format.</p>
+    <button type="submit" class="btn btn-success">Export Data</button>
+  </form>
 </div>
 {% endblock %}
